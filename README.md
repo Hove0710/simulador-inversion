@@ -2,7 +2,7 @@
 
 Una página web que te ayuda a decidir cuánto invertir y cómo repartirlo. Usa interés compuesto y compara opciones de BBVA México (pagaré, fondos de deuda, BBVA Invest, renta variable) con CETES.
 
-**Ábrela aquí:** https://hove0710.github.io/simulador-inversion/
+**Ábrela aquí:** https://finanzas.reborujo.mx (antes: https://hove0710.github.io/simulador-inversion/)
 
 ## Qué incluye
 - Cuánto invertir: el fondo de emergencia va primero, luego el capital inicial y la aportación mensual.
