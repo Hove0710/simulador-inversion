@@ -554,13 +554,12 @@ function baseReal(){
   const cur = mkey(today());
   const prev = [1,2,3].map(n => addM(cur, -n)).filter(hasMonth);
   if(prev.length){ const t = prev.map(totals); return {ing:avg(t.map(x=>x.i)), gas:avg(t.map(x=>x.g)), src: prev.length === 1 ? 'tu último mes registrado' : `el promedio de tus últimos ${prev.length} meses registrados`}; }
-  if(hasMonth(cur)){ const t = totals(cur); return {ing:t.i, gas:t.g, src:'lo registrado en el mes en curso (todavía parcial)'}; }
   return null;
 }
 function ingGas(){
   const c = compromisos().tot, b = baseReal();
   if(S.auto && b) return {ing:b.ing, gas:Math.max(b.gas, c), src:b.src + (c > b.gas ? '; como tus compromisos fijos son mayores, se usan esos' : ''), real:true};
-  return {ing:num(S.ing), gas:Math.max(num(S.gas), c), src: S.auto ? 'aún no hay registro: se usan los valores capturados en Inversión' : 'capturado a mano en Inversión', real:false};
+  return {ing:num(S.ing), gas:Math.max(num(S.gas), c), src: S.auto ? 'tus valores aproximados de Inversión › Tus números (al cerrar tu primer mes de Registro se usará lo real)' : 'capturado a mano en Inversión', real:false};
 }
 function plan(){
   const {ing, gas} = ingGas();
@@ -629,6 +628,7 @@ function renderInicio(){
   const cara = D.deudas.filter(d => num(d.saldo) > 0 && num(d.tasa) >= 20).sort((a, b) => num(b.tasa) - num(a.tasa))[0];
   let nx;
   if(!D.mov.length) nx = ['Empieza registrando tus ingresos y gastos', 'Anota tu sueldo y lo que gastas, incluidos los gastos hormiga. Con un mes de registro, la app calcula tu meta de fondo y cuánto puedes invertir.', 'registro', 'Ir a Registro'];
+  else if(!baseReal() && !pl.gas) nx = ['Sigue registrando este mes', 'Al cerrar tu primer mes completo calculo tu meta de fondo con tus gastos reales. Si quieres verla desde hoy, escribe tu ingreso y gasto aproximados en Inversión › Tus números.', 'inversion', 'Ir a Tus números'];
   else if(pl.ing - pl.gas <= 0) nx = ['Tus gastos igualan o superan tus ingresos', `Revisa tus gastos hormiga y compromisos: cada peso que recortes es el primero que ahorras. Gasto base: ${fmt(pl.gas)} al mes.`, 'registro', 'Ver mis gastos'];
   else if(cara && num(D.fondo.actual) < pl.gas) nx = ['Junta un primer colchón de 1 mes de gastos', `Antes de atacar tus deudas, aparta ${fmt(pl.gas)} para imprevistos y así no vuelves a usar la tarjeta. Luego enfoca todo en ${cara.n || 'tu deuda más cara'}.`, 'fondo', 'Ir al Fondo'];
   else if(cara) nx = [`Liquida primero: ${cara.n || 'tu deuda más cara'} (${num(cara.tasa)}% anual)`, 'Ninguna inversión rinde lo que cuesta una deuda así. Todo peso extra va ahí antes de invertir.', 'deudas', 'Ver plan de deudas'];
