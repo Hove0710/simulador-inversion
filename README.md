@@ -1,23 +1,28 @@
-# Simulador de inversión
+# Mis finanzas
 
-Una página web que te ayuda a decidir cuánto invertir y cómo repartirlo. Usa interés compuesto y compara opciones de BBVA México (pagaré, fondos de deuda, BBVA Invest, renta variable) con CETES.
+App web para llevar tus finanzas personales y planear inversiones, en pesos mexicanos.
 
-**Ábrela aquí:** https://finanzas.reborujo.mx (antes: https://hove0710.github.io/simulador-inversion/)
+**Ábrela aquí:** https://finanzas.reborujo.mx
 
-## Qué incluye
-- Cuánto invertir: el fondo de emergencia va primero, luego el capital inicial y la aportación mensual.
-- Una mezcla sugerida para cada perfil: conservador, moderado o agresivo.
-- La proyección año por año, con ISR e inflación.
-- Metas de ahorro. Para cada una calcula la aportación mensual y te dice dónde guardar el dinero según el plazo.
-- Un glosario de términos.
+## Pestañas
+- **Inicio**: cómo vas este mes, ingresos contra gastos de los últimos 6 meses, tu siguiente paso y el respaldo de tus datos.
+- **Registro**: tus ingresos (sueldo y otros) y gastos por categoría, incluidos los gastos hormiga.
+- **Deudas**: inventario de tarjetas, préstamos y créditos con un plan avalancha o bola de nieve, y tus gastos fijos y compromisos (casa, auto, inscripciones, suscripciones).
+- **Fondo**: fondo de emergencia de 6 meses de gastos, con avance y proyección.
+- **Inversión**: simulador con interés compuesto, opciones BBVA México y CETES, metas de ahorro y glosario.
+
+Todas las pestañas usan los mismos datos. Tus ingresos y gastos registrados alimentan la meta del fondo y el simulador.
+
+## Tus datos
+Se guardan solo en el dispositivo donde los capturas. Este repositorio contiene únicamente la app, nunca tus datos. Para no perderlos y para pasarlos a otro equipo, usa **Exportar respaldo** e **Importar respaldo** en Inicio.
 
 ## Cómo editarla
-Todo está en un solo archivo, `index.html` (HTML, CSS y JavaScript), y no hay que instalar nada. Las tasas de referencia están en el arreglo `P`, dentro del `<script>`.
+Todo está en `index.html` (HTML, CSS y JavaScript), sin dependencias.
 
 ```powershell
 git clone https://github.com/Hove0710/simulador-inversion.git
 ```
 
-Ábrelo en el navegador, haz tus cambios y luego `git add`, `git commit` y `git push`. GitHub Pages se actualiza en uno o dos minutos.
+Haz tus cambios, luego `git add`, `git commit` y `git push`. La página se actualiza en uno o dos minutos.
 
-> Es una herramienta educativa y no es asesoría financiera. Las tasas son aproximadas: revísalas en la app de BBVA y en cetesdirecto.com.
+> Es una herramienta educativa y no es asesoría financiera. Las tasas de inversión son aproximadas: revísalas en la app de BBVA y en cetesdirecto.com.
