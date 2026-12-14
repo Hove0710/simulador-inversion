@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3d91">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Simulador de inversión</title>
+<meta name="claude:search" content="Simulador de inversión con interés compuesto en pesos mexicanos. Ingresas tu ingreso, gastos, capital y aportación mensual, eliges un perfil de riesgo y ves cuánto conviene invertir, cómo se reparte entre pagaré, fondos y CETES, cuánto crecería año con año, y cuánto apartar al mes para metas como un viaje, un auto o una casa, con glosario de términos como GAT, CETES, pagaré e IPAB. Diseño en tonos azules con un campo azul profundo y una gráfica de crecimiento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#061226);--ink:light-dark(#0a1a3a,#e8f0ff);--sky:#8cc8ff;--field:light-dark(#0b3d91,#0d2a63);--fieldink:#fff;--line:light-dark(#d3deef,#1d3360);--soft:light-dark(#4a5b7a,#9fb3d6);--card:light-dark(#eef4ff,#0b1d3f);--acc:light-dark(#1d5fd6,#8cc8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.5vw,48px)}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:12px}
+h3{font-size:19px}
+p{margin:.4em 0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:auto}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.hero>div{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.fld{background:var(--field);color:var(--fieldink)}
+.big{font-size:clamp(44px,7vw,84px);letter-spacing:-.02em;margin:10px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.kpis b{display:block;font:700 22px "Space Grotesk",sans-serif}
+.kpis span{font-size:13px}
+#chart{width:100%;height:320px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+/* form */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+label{display:block;font-size:14px;font-weight:600}
+input,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:6px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #8cc8ff;outline-offset:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.seg button{flex:1;min-height:44px;padding:8px 12px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:8px;font:600 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+button.plain{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font:500 14px Inter,sans-serif;cursor:pointer}
+/* advice */
+.advice{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:8px}
+.step{border-top:3px solid var(--acc);padding-top:12px}
+.step b.n{font:700 28px "Space Grotesk",sans-serif;display:block}
+.alloc{display:flex;height:44px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+.alloc div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden}
+/* goals */
+.gsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:8px 0 22px}
+.gsum b{display:block;font:700 28px "Space Grotesk",sans-serif;color:var(--acc)}
+.goal{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) minmax(0,1.3fr) 44px;gap:12px;align-items:end;padding:16px 0;border-bottom:1px solid var(--line)}
+.goal .out{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.goal .out .bar{grid-column:1/-1;height:14px}
+.goal .out b{font:700 20px "Space Grotesk",sans-serif}
+.del{width:44px;height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--soft);font-size:20px;cursor:pointer}
+.ok{color:var(--acc);font-weight:600}.bad{color:#ff6b4a;font-weight:600}
+@media(max-width:820px){.goal{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.goal .nm{grid-column:1/-1}}
+/* products */
+.prods{display:grid;gap:10px}
+.prod{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.prod h3 i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+.prod .rate input{margin:0;max-width:110px}
+.bar{height:12px;background:var(--card);border-radius:6px;overflow:hidden}
+.bar div{height:100%}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);margin:4px 6px 0 0}
+@media(max-width:680px){.prod{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--soft);font-weight:600}
+.warn{background:var(--card);border-radius:10px;padding:16px 18px;font-size:14px}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 28px;margin-top:18px}
+.gl div{border-top:1px solid var(--line);padding-top:10px}
+.gl b{font:700 18px "Space Grotesk",sans-serif;color:var(--acc)}
+.gl p{margin:.3em 0 0;font-size:15px}
+.dark{background:light-dark(#0a2a66,#030b1c);color:#eef4ff}
+.dark .soft{color:#b9cbea}
+.dark a{color:var(--sky)}
+ul{padding-left:20px;margin:.4em 0}
+li{margin:.25em 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="fld">
+    <h1>Tu dinero en <span id="hYears">10</span> años</h1>
+    <p class="small" id="hSub">Con la mezcla sugerida para tu perfil, antes de inflación</p>
+    <div class="big" id="hFinal">$0</div>
+    <p id="hReal" class="small"></p>
+    <div class="kpis">
+      <div><b id="kApor">$0</b><span>Tú aportas</span></div>
+      <div><b id="kInt">$0</b><span>Gana el interés compuesto</span></div>
+      <div><b id="kRate">0%</b><span>Rendimiento anual estimado</span></div>
+    </div>
+  </div>
+  <div>
+    <h3>Crecimiento por opción</h3>
+    <svg id="chart" role="img" aria-label="Gráfica de crecimiento de la inversión por opción"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+</section>
+
+<section class="band" style="border-top:1px solid var(--line)">
+ <div class="wrap">
+  <h2>Tus números</h2>
+  <div class="grid">
+    <div><label for="ing">Ingreso mensual neto</label><input id="ing" type="number" min="0" step="500" inputmode="decimal"></div>
+    <div><label for="gas">Gastos mensuales</label><input id="gas" type="number" min="0" step="500" inputmode="decimal"></div>
+    <div><label for="ahorro">Ahorro que ya tienes</label><input id="ahorro" type="number" min="0" step="1000" inputmode="decimal"></div>
+    <div><label for="anios">Plazo (años)</label><input id="anios" type="number" min="1" max="40" step="1"></div>
+    <div><label for="infl">Inflación anual esperada (%)</label><input id="infl" type="number" min="0" step="0.1"></div>
+    <div><label for="isr">Retención ISR anual sobre capital (%)</label><input id="isr" type="number" min="0" step="0.05"></div>
+  </div>
+  <div style="margin-top:18px">
+    <label id="perfL">Perfil de riesgo</label>
+    <div class="seg" id="perf" role="group" aria-labelledby="perfL">
+      <button data-v="cons">Conservador</button><button data-v="mod">Moderado</button><button data-v="agr">Agresivo</button>
+    </div>
+  </div>
+  <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+    <button class="plain" id="reset">Restaurar ejemplo</button>
+    <span class="small soft" style="align-self:center">Los valores iniciales son un ejemplo; cámbialos por los tuyos. Se guardan en este navegador.</span>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Cuánto invertir</h2>
+  <div class="advice" id="advice"></div>
+  <h3 style="margin-top:28px">Cómo repartirlo: perfil <span id="perfName"></span></h3>
+  <div class="alloc" id="alloc"></div>
+  <div class="small soft" id="allocTxt"></div>
+ </div>
+</section>
+
+<section class="band" id="metas">
+ <div class="wrap">
+  <h2>Metas de ahorro</h2>
+  <p class="soft small">Escribe cada meta en pesos de hoy: la app la ajusta por inflación, elige dónde guardarla según el plazo y calcula cuánto apartar al mes con interés compuesto. Lo que destines a metas sale de tu aportación mensual.</p>
+  <div class="gsum" id="gsum"></div>
+  <div id="goals"></div>
+  <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap"><button class="plain" id="addGoal">+ Agregar meta</button><span class="small soft" style="align-self:center">Las metas iniciales son un ejemplo.</span></div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Opciones y tasas</h2>
+  <p class="soft small">Tasas anuales de referencia a diciembre de 2026, aproximadas. Cambian cada semana: corrígelas con lo que te muestre la app de BBVA (sección Invertir) o cetesdirecto.com y todo se recalcula. La barra muestra el valor final con tu aportación mensual sugerida.</p>
+  <div class="prods" id="prods"></div>
+ </div>
+</section>
+
+<section class="band" style="border-top:1px solid var(--line)">
+ <div class="wrap">
+  <h2>Año por año, mezcla sugerida</h2>
+  <div class="scroll"><table id="tbl"></table></div>
+ </div>
+</section>
+
+<section class="band" id="glosario">
+ <div class="wrap">
+  <h2>Glosario</h2>
+  <p class="soft small">Los términos que vas a ver en la app de BBVA, en cetesdirecto y en esta página.</p>
+  <label for="glq" style="max-width:420px">Buscar término</label>
+  <input id="glq" type="search" placeholder="Ej. GAT, liquidez, ISR" style="max-width:420px">
+  <div class="gl" id="gl"></div>
+ </div>
+</section>
+
+<section class="band dark">
+ <div class="wrap">
+  <h2>Mis sugerencias</h2>
+  <div class="advice">
+    <div><h3>Primero, el colchón</h3><p class="soft">Junta de 3 a 6 meses de gastos en algo líquido (fondo de deuda de liquidez diaria o CETES a 28 días) antes de buscar rendimiento. Así no rompes un plazo ni vendes un fondo en pérdida cuando surja una emergencia.</p></div>
+    <div><h3>Compara contra CETES</h3><p class="soft">CETES es la vara de medir: deuda del gobierno, sin comisión y desde $100. Si un pagaré o fondo te paga menos que CETES con más restricciones, no vale la pena. Pregunta siempre por la GAT neta (después de comisiones).</p></div>
+    <div><h3>Ojo con la tasa del pagaré</h3><p class="soft">BBVA publica una tasa normal muy baja (cerca de 2%) y tasas de promoción mayores según monto, plazo y si el dinero es nuevo. Negocia o pide la promoción; la diferencia en 10 años es grande.</p></div>
+    <div><h3>Renta variable solo a largo plazo</h3><p class="soft">Fondos de acciones (en BBVA Invest o por tu cuenta) pueden caer 20% o más en un año. Úsalos solo para dinero que no necesitarás en 5 años o más, y aporta cada mes para promediar precios.</p></div>
+    <div><h3>Retiro con beneficio fiscal</h3><p class="soft">Las aportaciones voluntarias a tu Afore o a un PPR son deducibles (hasta 10% de tu ingreso anual, con tope de 5 UMA anuales). Es un rendimiento extra vía devolución de ISR.</p></div>
+    <div><h3>Revisa una vez al año</h3><p class="soft">Rebalancea a tu mezcla objetivo, actualiza tasas aquí y sube tu aportación cuando suba tu ingreso. La constancia pesa más que elegir el producto perfecto.</p></div>
+  </div>
+  <div class="warn" style="margin-top:28px;background:rgba(255,255,255,.08);color:#dfe9fb">
+    <b>Importante.</b> Esta herramienta es educativa: hace cálculos con supuestos que tú controlas y no es asesoría financiera personalizada; no soy asesor certificado. Los rendimientos de fondos no están garantizados y los pasados no aseguran los futuros. Los pagarés y depósitos bancarios están protegidos por el IPAB hasta 400 mil UDIS por persona por banco; los fondos de inversión no. Antes de contratar, revisa el prospecto y la ficha técnica del fondo, y consulta a un asesor certificado (AMIB) si tu caso lo requiere.
+    <p class="small" style="margin-top:10px">Fuentes: <a href="https://www.bbva.mx/personas/productos/inversion/inversion-a-plazo/pagare.html">Pagaré BBVA</a> · <a href="https://www.bbva.mx/personas/landings/invierte-en-pagare-clientes-alto-valor1.html">Tasas promocionales de pagaré</a> · <a href="https://www.cetesdirecto.com">cetesdirecto</a> · <a href="https://www.banxico.org.mx">Banxico</a></p>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const P = [
+  {id:'ahorro', n:'Cuenta de ahorro / débito', c:'#9aa9c4', r:0.0, liq:'Inmediata', risk:'Nulo', ipab:true, note:'Sin rendimiento: tu dinero pierde valor con la inflación.'},
+  {id:'pagare', n:'Pagaré BBVA (1 a 360 días)', c:'#6aa8ff', r:4.5, liq:'Al vencimiento', risk:'Muy bajo', ipab:true, note:'Tasa fija, desde $2,000. Tasa normal ~1.9%; con promoción hasta ~5.7% según monto y plazo. Reinvierte al vencer.'},
+  {id:'gob', n:'Fondo de deuda gubernamental BBVA (corto plazo)', c:'#2563eb', r:6.0, liq:'Diaria (24–48 h)', risk:'Bajo', ipab:false, note:'Tipo BBVAGOB / liquidez diaria. Rendimiento neto de comisiones algo menor que CETES.'},
+  {id:'cetes', n:'CETES (cetesdirecto, sugerencia externa)', c:'#06a3c9', r:6.2, liq:'28 a 364 días', risk:'Muy bajo', ipab:false, note:'Deuda del gobierno federal, sin comisiones, desde $100. Subasta de julio 2026: 6.18% a 28 días.'},
+  {id:'mod', n:'Fondos BBVA Invest perfil moderado', c:'#1e3a8a', r:8.0, liq:'2–3 días', risk:'Medio', ipab:false, note:'Mezcla deuda + acciones, armada por perfil. Supuesto de largo plazo; puede haber años negativos.'},
+  {id:'rv', n:'Fondo de renta variable (acciones)', c:'#ff6b4a', r:10.0, liq:'2–3 días', risk:'Alto', ipab:false, note:'Acciones México/global. Supuesto de largo plazo con alta volatilidad; mínimo 5 años.'}
+];
+const MIX = {
+  cons:{name:'conservador', w:{pagare:.30, gob:.40, cetes:.30}},
+  mod:{name:'moderado', w:{pagare:.15, gob:.25, cetes:.20, mod:.30, rv:.10}},
+  agr:{name:'agresivo', w:{gob:.15, cetes:.15, mod:.30, rv:.40}}
+};
+const DEF = {ing:25000, gas:17000, ahorro:60000, anios:10, infl:3.8, isr:0.9, perf:'mod', rates:{}, goals:[
+  {n:'Viaje familiar', meta:25000, ya:3000, anios:1, v:'auto'},
+  {n:'Enganche de auto', meta:80000, ya:10000, anios:2, v:'auto'},
+  {n:'Enganche de casa', meta:300000, ya:0, anios:5, v:'auto'}
+]};
+const KEY = 'sim-inversion-v1';
+let S;
+try{ S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ S = Object.assign({}, DEF); }
+S.rates = Object.assign({}, S.rates||{});
+if(!Array.isArray(S.goals)) S.goals = DEF.goals.map(g=>({...g}));
+const rate = p => (S.rates[p.id] ?? p.r);
+const $ = id => document.getElementById(id);
+const fmt = v => '$' + Math.round(v).toLocaleString('es-MX');
+const fmtK = v => Math.abs(v) >= 1e6 ? '$' + (v/1e6).toFixed(1) + ' M' : Math.abs(v) >= 1e3 ? '$' + Math.round(v/1e3) + ' mil' : fmt(v);
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+// Plan: emergency fund first, then invest
+function plan(){
+  const libre = Math.max(0, S.ing - S.gas);
+  const meta = S.gas * 6;
+  const enFondo = Math.min(S.ahorro, meta);
+  const falta = Math.max(0, meta - S.ahorro);
+  const inicial = Math.max(0, S.ahorro - meta);
+  const aporte = libre * 0.8;           // 80% del sobrante; 20% queda libre
+  const alFondo = falta > 0 ? Math.min(aporte * 0.5, falta) : 0;
+  const mesesFondo = alFondo > 0 ? Math.ceil(falta / alFondo) : 0;
+  return {libre, meta, enFondo, falta, inicial, aporte, alFondo, inv: aporte - alFondo, mesesFondo};
+}
+
+// monthly compounding, ISR withheld on capital; contributions monthly
+function grow(r, ini, mon, years){
+  const net = (r - S.isr) / 100;
+  const m = Math.pow(1 + Math.max(net, -0.99), 1/12) - 1;
+  let v = ini, a = ini; const out = [{v, a}];
+  for(let mo = 1; mo <= years*12; mo++){
+    v = v*(1+m) + mon; a += mon;
+    if(mo % 12 === 0) out.push({v, a});
+  }
+  return out;
+}
+function mixRate(){
+  const w = MIX[S.perf].w; let r = 0;
+  for(const k in w) r += w[k] * rate(P.find(p => p.id === k));
+  return r;
+}
+
+function render(){
+  const pl = plan(), Y = S.anios, mr = mixRate();
+  // inversión principal: el capital inicial disponible + aportación mensual (tras llenar el fondo, todo el aporte)
+  const sim = (r) => {
+    if(!pl.mesesFondo) return grow(r, pl.inicial, pl.aporte, Y);
+    // dos fases: mientras se llena el colchón y después
+    const f = pl.mesesFondo, net = (r - S.isr)/100, m = Math.pow(1+net,1/12)-1;
+    let v = pl.inicial, ac = pl.inicial; const out=[{v,a:ac}];
+    for(let mo=1; mo<=Y*12; mo++){ const c = mo<=f ? pl.inv : pl.aporte; v=v*(1+m)+c; ac+=c; if(mo%12===0) out.push({v,a:ac}); }
+    return out;
+  };
+  const mix = sim(mr);
+  const fin = mix[mix.length-1];
+  const real = fin.v / Math.pow(1+S.infl/100, Y);
+  $('hYears').textContent = Y;
+  $('hFinal').textContent = fmt(fin.v);
+  $('hReal').textContent = 'Equivale a ' + fmt(real) + ' de hoy, descontando ' + S.infl + '% de inflación anual.';
+  $('kApor').textContent = fmtK(fin.a);
+  $('kInt').textContent = fmtK(fin.v - fin.a);
+  $('kRate').textContent = mr.toFixed(1) + '%';
+
+  // advice
+  const A = [
+    {n: fmt(pl.libre), t:'Te sobra al mes', d: pl.libre>0 ? 'Ingreso menos gastos. Sugerimos invertir 80% y dejar 20% libre para imprevistos y gustos.' : 'Tus gastos igualan o superan tu ingreso: antes de invertir, recorta gastos o liquida deudas con interés alto (tarjetas).'},
+    {n: fmt(pl.meta), t:'Fondo de emergencia (6 meses)', d: pl.falta>0 ? 'Tienes ' + fmt(pl.enFondo) + '. Faltan ' + fmt(pl.falta) + ': la mitad de tu aporte lo completa en unos ' + pl.mesesFondo + ' meses. Guárdalo en deuda de liquidez diaria o CETES 28 días.' : 'Ya está cubierto con tu ahorro actual. Mantenlo en algo líquido y no lo cuentes como inversión.'},
+    {n: fmt(pl.inicial), t:'Para invertir hoy', d: pl.inicial>0 ? 'Lo que sobra de tu ahorro después del colchón. Puedes invertirlo de una vez con la mezcla de abajo.' : 'Aún no: primero completa el colchón. Empieza con la aportación mensual.'},
+    {n: fmt(pl.falta>0 ? pl.inv : pl.aporte) + ' / mes', t:'Aportación mensual a invertir', d: pl.falta>0 ? 'Mientras llenas el colchón; después sube a ' + fmt(pl.aporte) + ' al mes. Prográmala como domiciliación el día de tu pago.' : 'Prográmala como domiciliación el día que te pagan para no depender de la fuerza de voluntad.'}
+  ];
+  $('advice').innerHTML = A.map(x => `<div class="step"><b class="n">${x.n}</b><b>${x.t}</b><p class="soft small">${x.d}</p></div>`).join('');
+
+  // allocation
+  const w = MIX[S.perf].w;
+  $('perfName').textContent = MIX[S.perf].name;
+  $('alloc').innerHTML = Object.keys(w).map(k => { const p = P.find(q=>q.id===k); return `<div style="width:${w[k]*100}%;background:${p.c}" title="${p.n}">${Math.round(w[k]*100)}%</div>`; }).join('');
+  $('allocTxt').innerHTML = Object.keys(w).map(k => { const p = P.find(q=>q.id===k); return `<span style="color:${p.c}">■</span> ${Math.round(w[k]*100)}% ${p.n}`; }).join(' &nbsp; ');
+
+  // products
+  const finals = P.map(p => sim(rate(p)).at(-1).v);
+  const mx = Math.max(...finals, fin.v);
+  $('prods').innerHTML = P.map((p,i) => `<div class="prod">
+    <div><h3><i style="background:${p.c}"></i>${p.n}</h3><p class="soft small">${p.note}</p>
+      <span class="tag">Liquidez: ${p.liq}</span><span class="tag">Riesgo: ${p.risk}</span><span class="tag">${p.ipab?'Protegido IPAB':'Sin IPAB'}</span></div>
+    <div class="rate"><label for="r-${p.id}">Tasa anual %</label><input id="r-${p.id}" data-id="${p.id}" type="number" step="0.05" value="${rate(p)}"></div>
+    <div><b>${fmt(finals[i])}</b> <span class="soft small">en ${Y} años</span><div class="bar"><div style="width:${finals[i]/mx*100}%;background:${p.c}"></div></div></div>
+  </div>`).join('');
+  document.querySelectorAll('.rate input').forEach(el => el.addEventListener('change', e => { const v = parseFloat(e.target.value); if(isFinite(v)) S.rates[e.target.dataset.id] = v; save(); render(); }));
+
+  // table
+  $('tbl').innerHTML = '<thead><tr><th>Año</th><th>Aportado</th><th>Intereses</th><th>Total</th><th>En pesos de hoy</th></tr></thead><tbody>' +
+    mix.slice(1).map((r,i) => `<tr><td>${i+1}</td><td>${fmt(r.a)}</td><td>${fmt(r.v-r.a)}</td><td><b>${fmt(r.v)}</b></td><td>${fmt(r.v/Math.pow(1+S.infl/100,i+1))}</td></tr>`).join('') + '</tbody>';
+
+  // chart series
+  window._series = [
+    {n:'Lo que aportas', c:'var(--soft)', d:mix.map(r=>r.a), dash:true},
+    {n:'Cuenta de ahorro', c:P[0].c, d:sim(rate(P[0])).map(r=>r.v)},
+    {n:'Pagaré', c:P[1].c, d:sim(rate(P[1])).map(r=>r.v)},
+    {n:'CETES', c:P[3].c, d:sim(rate(P[3])).map(r=>r.v)},
+    {n:'Renta variable', c:P[5].c, d:sim(rate(P[5])).map(r=>r.v)},
+    {n:'Mezcla sugerida', c:'var(--ink)', d:mix.map(r=>r.v), bold:true}
+  ];
+  $('legend').innerHTML = window._series.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('');
+  draw();
+  syncForm();
+  if(typeof calcGoals === 'function' && document.querySelector('.goal')) calcGoals();
+}
+
+function draw(){
+  const svg = $('chart'), s = window._series; if(!s) return;
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 320, L = 58, R = 12, T = 12, B = 28;
+  const n = s[0].d.length - 1, mx = Math.max(...s.flatMap(x=>x.d)) * 1.05 || 1;
+  const X = i => L + (W-L-R) * i / Math.max(n,1), Yp = v => T + (H-T-B) * (1 - v/mx);
+  let g = '';
+  for(let k=0;k<=4;k++){ const v = mx*k/4, y = Yp(v); g += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--soft)">${fmtK(v)}</text>`; }
+  const step = Math.ceil(n / Math.max(2, Math.floor((W-L)/50)));
+  for(let i=0;i<=n;i+=step) g += `<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--soft)">${i===0?'hoy':'año '+i}</text>`;
+  g += s.map(x => `<polyline fill="none" stroke="${x.c}" stroke-width="${x.bold?3.5:2}" ${x.dash?'stroke-dasharray="5 5"':''} points="${x.d.map((v,i)=>X(i)+','+Yp(v)).join(' ')}"/>`).join('');
+  svg.innerHTML = g;
+}
+
+function syncForm(){
+  for(const k of ['ing','gas','ahorro','anios','infl','isr']) if(document.activeElement !== $(k)) $(k).value = S[k];
+  document.querySelectorAll('#perf button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.perf));
+}
+
+for(const k of ['ing','gas','ahorro','anios','infl','isr']) $(k).addEventListener('input', e => {
+  let v = parseFloat(e.target.value); if(!isFinite(v)) return;
+  if(k==='anios') v = Math.min(40, Math.max(1, Math.round(v)));
+  S[k] = Math.max(0, v); save(); render();
+});
+document.querySelectorAll('#perf button').forEach(b => b.addEventListener('click', () => { S.perf = b.dataset.v; save(); render(); }));
+
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function autoV(y){ return y <= 1 ? 'pagare' : y <= 3 ? 'cetes' : y <= 5 ? 'mod' : 'mix'; }
+function vRate(v){ return v === 'mix' ? mixRate() : rate(P.find(p => p.id === v)); }
+function vName(v){ return v === 'mix' ? 'Mezcla de tu perfil' : P.find(p => p.id === v).n; }
+function goalCalc(g){
+  const y = Math.max(0.25, g.anios), n = Math.round(y*12);
+  const v = g.v === 'auto' ? autoV(y) : g.v, r = vRate(v);
+  const m = Math.pow(1 + (r - S.isr)/100, 1/12) - 1;
+  const fv = g.meta * Math.pow(1 + S.infl/100, y);
+  const k = Math.pow(1+m, n), rest = fv - g.ya * k;
+  const pmt = rest <= 0 ? 0 : (Math.abs(m) < 1e-9 ? rest/n : rest * m / (k - 1));
+  return {v, r, fv, pmt, n, int: fv - g.ya - pmt*n};
+}
+function renderGoals(){
+  const opts = g => `<option value="auto"${g.v==='auto'?' selected':''}>Automático por plazo</option>` +
+    P.filter(p=>p.id!=='ahorro').map(p => `<option value="${p.id}"${g.v===p.id?' selected':''}>${p.n}</option>`).join('') +
+    `<option value="mix"${g.v==='mix'?' selected':''}>Mezcla de tu perfil</option>`;
+  $('goals').innerHTML = S.goals.map((g,i) => `<div class="goal" data-i="${i}">
+    <div class="nm"><label for="gn${i}">Meta</label><input id="gn${i}" data-f="n" value="${esc(g.n)}"></div>
+    <div><label for="gm${i}">Cuánto (hoy)</label><input id="gm${i}" data-f="meta" type="number" min="0" step="1000" inputmode="decimal" value="${g.meta}"></div>
+    <div><label for="gy${i}">Ya tengo</label><input id="gy${i}" data-f="ya" type="number" min="0" step="500" inputmode="decimal" value="${g.ya}"></div>
+    <div><label for="ga${i}">En años</label><input id="ga${i}" data-f="anios" type="number" min="0.25" max="40" step="0.5" value="${g.anios}"></div>
+    <div><label for="gv${i}">Dónde guardarla</label><select id="gv${i}" data-f="v">${opts(g)}</select></div>
+    <button class="del" data-del="${i}" aria-label="Quitar meta">×</button>
+    <div class="out"></div>
+  </div>`).join('') || '<p class="soft">Sin metas todavía. Agrega la primera.</p>';
+  calcGoals();
+}
+function calcGoals(){
+  const pl = plan(), cap = pl.falta > 0 ? pl.inv : pl.aporte;
+  let tot = 0, need = 0;
+  S.goals.forEach((g,i) => {
+    const c = goalCalc(g); tot += g.meta; need += c.pmt;
+    const pct = Math.min(100, g.ya / Math.max(1, c.fv) * 100);
+    const el = document.querySelector(`.goal[data-i="${i}"] .out`); if(!el) return;
+    el.innerHTML = `<div><b>${fmt(c.pmt)} al mes</b> <span class="soft small">durante ${c.n} meses en ${esc(vName(c.v))} (${c.r.toFixed(1)}%)</span></div>
+      <span class="small soft">${fmt(g.ya)} de ${fmt(c.fv)} con inflación · interés aporta ${fmt(Math.max(0,c.int))}</span>
+      <div class="bar"><div style="width:${pct}%;background:var(--acc)"></div></div>`;
+  });
+  const dif = cap - need;
+  $('gsum').innerHTML = [
+    [fmt(tot), 'Suma de tus metas (hoy)'],
+    [fmt(need), 'Necesitas apartar al mes'],
+    [fmt(cap), 'Tu capacidad mensual' + (pl.falta>0 ? ' (mientras llenas el colchón)' : '')],
+    [`<span class="${dif>=0?'ok':'bad'}">${dif>=0?'Te sobran ':'Faltan '}${fmt(Math.abs(dif))}</span>`, dif>=0 ? 'Puedes invertirlo a largo plazo' : 'Alarga plazos, baja montos o sube tu aportación']
+  ].map(x => `<div><b>${x[0]}</b><span class="small">${x[1]}</span></div>`).join('');
+}
+$('goals').addEventListener('input', e => {
+  const f = e.target.dataset.f, row = e.target.closest('.goal'); if(!f || !row) return;
+  const g = S.goals[row.dataset.i];
+  if(f === 'n' || f === 'v') g[f] = e.target.value;
+  else { const v = parseFloat(e.target.value); if(!isFinite(v)) return; g[f] = f==='anios' ? Math.min(40, Math.max(0.25, v)) : Math.max(0, v); }
+  save(); calcGoals();
+});
+$('goals').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if(!b) return; S.goals.splice(+b.dataset.del, 1); save(); renderGoals(); });
+$('addGoal').addEventListener('click', () => { S.goals.push({n:'Nueva meta', meta:50000, ya:0, anios:3, v:'auto'}); save(); renderGoals(); const i = S.goals.length-1; $('gn'+i).focus(); $('gn'+i).select(); });
+$('reset').addEventListener('click', () => { S = Object.assign({}, DEF, {rates:{}, goals:DEF.goals.map(g=>({...g}))}); save(); render(); renderGoals(); });
+const ro = new ResizeObserver(draw); ro.observe($('chart'));
+render();
+renderGoals();
+const GL = [
+ ['Interés compuesto','Ganar intereses sobre los intereses que ya ganaste. Si reinviertes, cada periodo el rendimiento se calcula sobre un monto mayor; por eso el tiempo pesa tanto.'],
+ ['Tasa de interés anual','Porcentaje que te paga una inversión en un año. Una tasa de 6% sobre $10,000 son unos $600 al año, antes de impuestos.'],
+ ['GAT nominal','Ganancia Anual Total: lo que de verdad ganas en un año después de comisiones. Es la cifra para comparar productos de distintos bancos.'],
+ ['GAT real','La GAT menos la inflación estimada. Te dice si tu dinero gana poder de compra o solo sigue el paso de los precios.'],
+ ['Inflación','Cuánto suben los precios en general. Si tu inversión rinde menos que la inflación, con el tiempo compras menos con el mismo dinero.'],
+ ['Rendimiento real','Rendimiento menos inflación. En la app aparece como “en pesos de hoy”.'],
+ ['Pagaré','Inversión bancaria a plazo fijo (1 a 360 días en BBVA). Te paga una tasa fija y recibes capital e intereses al vencimiento; antes no puedes retirar.'],
+ ['Plazo','Tiempo que tu dinero queda invertido. Plazos más largos suelen pagar más, pero tu dinero está menos disponible.'],
+ ['Reinversión','Volver a invertir capital e intereses cuando vence un plazo. Es lo que hace funcionar el interés compuesto en un pagaré o en CETES.'],
+ ['CETES','Certificados de la Tesorería: préstamos que le haces al gobierno federal a 28, 91, 182 o 364 días. Muy bajo riesgo; se compran sin comisión en cetesdirecto desde $100.'],
+ ['Tasa de referencia (Banxico)','Tasa objetivo que fija el Banco de México. Si sube, suelen subir CETES y pagarés; si baja, también bajan.'],
+ ['Fondo de inversión','Bolsa de dinero de muchas personas que administra un experto y que se invierte en deuda, acciones o ambas. Compras “títulos” del fondo y su precio cambia cada día.'],
+ ['Fondo de deuda','Fondo que invierte en bonos y CETES. Riesgo bajo y rendimiento cercano a CETES, menos comisiones.'],
+ ['Renta variable','Inversión en acciones de empresas. Mayor rendimiento esperado a largo plazo, pero su valor puede subir o bajar mucho en meses.'],
+ ['Volatilidad','Qué tanto sube y baja el valor de una inversión. Alta volatilidad significa que puedes ver pérdidas temporales.'],
+ ['Liquidez','Qué tan rápido puedes convertir tu inversión en efectivo sin perder dinero. Una cuenta de débito es inmediata; un pagaré, al vencimiento.'],
+ ['Perfil de riesgo','Cuánta variación aguantas según tu edad, metas y carácter. Conservador busca seguridad; agresivo acepta caídas a cambio de más rendimiento.'],
+ ['Diversificación','Repartir tu dinero en varios instrumentos para que un mal resultado no afecte todo. Es lo que hace la “mezcla sugerida”.'],
+ ['Rebalancear','Regresar a tu mezcla objetivo cuando una parte creció más que otra. Conviene hacerlo una vez al año.'],
+ ['Comisión por administración','Porcentaje anual que cobra un fondo por manejar tu dinero. Ya viene descontado en el rendimiento neto que publica.'],
+ ['Rendimiento neto','Lo que ganas después de comisiones (y en fichas de fondos, también de impuestos). Compara siempre netos contra netos.'],
+ ['IPAB','Instituto que protege tus depósitos bancarios (cuentas y pagarés) hasta 400 mil UDIS por persona por banco si el banco quiebra. No cubre fondos de inversión.'],
+ ['UDI','Unidad de inversión que sube con la inflación. Se usa para fijar montos como la protección del IPAB; su valor en pesos cambia cada día.'],
+ ['Retención de ISR','Impuesto que el banco o la casa de bolsa te retiene sobre los intereses. Se calcula como porcentaje anual del capital y se puede acreditar en tu declaración.'],
+ ['Fondo de emergencia','Dinero guardado para imprevistos, de 3 a 6 meses de gastos, en algo líquido y seguro. No es inversión: es tu red de protección.'],
+ ['Aportación periódica','Monto fijo que inviertes cada mes. Domiciliarla te evita olvidarla y promedia los precios en fondos.'],
+ ['Afore / aportación voluntaria','Tu cuenta de retiro. Puedes agregar dinero además de lo obligatorio y, con ciertos requisitos, deducirlo de impuestos.'],
+ ['PPR','Plan Personal de Retiro: inversión de largo plazo con beneficio fiscal; las aportaciones son deducibles hasta un límite anual.'],
+ ['Ficha técnica / prospecto','Documentos de cada fondo con su estrategia, riesgo, comisiones y rendimientos. Léelos antes de contratar.'],
+ ['AMIB','Asociación que certifica a los asesores de inversiones en México. Un asesor certificado puede darte recomendaciones personalizadas.']
+];
+function renderGl(){
+  const q = $('glq').value.trim().toLowerCase();
+  const list = GL.filter(([t,d]) => !q || (t+' '+d).toLowerCase().includes(q));
+  $('gl').innerHTML = list.map(([t,d]) => `<div><b>${t}</b><p>${d}</p></div>`).join('') || '<p class="soft">Sin resultados.</p>';
+}
+$('glq').addEventListener('input', renderGl);
+renderGl();
+}
+</script>
+</body>
+</html>
