@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Inversión">
 <title>Simulador de inversión</title>
-<meta name="claude:search" content="Simulador de inversión con interés compuesto en pesos mexicanos. Ingresas tu ingreso, gastos, capital y aportación mensual, eliges un perfil de riesgo y ves cuánto conviene invertir, cómo se reparte entre pagaré, fondos y CETES, cuánto crecería año con año, y cuánto apartar al mes para metas como un viaje, un auto o una casa, con glosario de términos como GAT, CETES, pagaré e IPAB. Diseño en tonos azules con un campo azul profundo y una gráfica de crecimiento.">
+<meta name="claude:search" content="Simulador de inversión con interés compuesto en pesos mexicanos. Ingresas tu ingreso, gastos, capital y aportación mensual, eliges un perfil de riesgo y ves cuánto conviene invertir, cómo se reparte entre pagaré, fondos y CETES, cuánto crecería año con año, y cuánto apartar al mes para metas como un viaje, un auto o una casa, con glosario de términos como GAT, CETES, pagaré e IPAB. Las secciones se pliegan como acordeón y hay un botón Salir. Diseño en tonos azules con un campo azul profundo y una gráfica de crecimiento.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -56,6 +56,22 @@ button.plain{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);bac
 .step b.n{font:700 28px "Space Grotesk",sans-serif;display:block}
 .alloc{display:flex;height:44px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
 .alloc div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden}
+/* top bar + accordion */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px max(4vw,16px);background:var(--field);color:#fff;border-bottom:1px solid rgba(255,255,255,.18)}
+.top b{flex:1;font:700 18px "Space Grotesk",sans-serif;white-space:nowrap}
+html{scroll-padding-top:72px}
+.top button{min-height:44px;padding:6px 12px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:8px;font:600 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.top button.exit{background:#fff;color:#0b3d91;border-color:#fff}
+h2 .acc{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;cursor:pointer;font:inherit;color:inherit}
+h2 .acc:focus-visible{outline:3px solid #8cc8ff;outline-offset:4px;border-radius:6px}
+h2 .acc svg{flex:none;width:28px;height:28px;transition:transform .2s}
+h2 .acc[aria-expanded=false] svg{transform:rotate(-90deg)}
+section.shut{padding-block:16px}
+section.shut h2{margin-bottom:0}
+.acc-body[hidden]{display:none}
+#toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:9;max-width:520px;margin:auto;background:#0a1a3a;color:#fff;border:1px solid #8cc8ff;border-radius:12px;padding:14px 16px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#toast[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){h2 .acc svg{transition:none}}
 /* goals */
 .gsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:8px 0 22px}
 .gsum b{display:block;font:700 28px "Space Grotesk",sans-serif;color:var(--acc)}
@@ -95,6 +111,12 @@ li{margin:.25em 0}
 </style>
 </head>
 <body>
+<header class="top">
+  <b>Inversión</b>
+  <button id="toggleAll">Abrir todo</button>
+  <button id="exit" class="exit">Salir</button>
+</header>
+<div id="toast" role="status" hidden></div>
 
 <section class="hero">
   <div class="fld">
@@ -454,6 +476,41 @@ function renderGl(){
 }
 $('glq').addEventListener('input', renderGl);
 renderGl();
+
+// Secciones plegables
+const OK = 'sim-inversion-abiertas';
+let openSet; try{ openSet = JSON.parse(localStorage.getItem(OK)); }catch(e){}
+if(!Array.isArray(openSet)) openSet = ['numeros','invertir'];
+const accs = [];
+document.querySelectorAll('section.band').forEach(sec => {
+  const h = sec.querySelector('h2'); if(!h) return;
+  const key = {'Tus números':'numeros','Cuánto invertir':'invertir','Metas de ahorro':'metas','Opciones y tasas':'opciones','Año por año, mezcla sugerida':'anios','Glosario':'glosario','Mis sugerencias':'sugerencias'}[h.textContent.trim()] || h.textContent.trim();
+  const body = document.createElement('div'); body.className = 'acc-body'; body.id = 'body-' + key;
+  while(h.nextSibling) body.appendChild(h.nextSibling);
+  h.parentElement.appendChild(body);
+  const b = document.createElement('button'); b.className = 'acc'; b.setAttribute('aria-controls', body.id);
+  b.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  b.firstChild.textContent = h.textContent; h.textContent = ''; h.appendChild(b);
+  const set = (open, store) => {
+    b.setAttribute('aria-expanded', open); body.hidden = !open; sec.classList.toggle('shut', !open);
+    if(store){ openSet = openSet.filter(k => k !== key); if(open) openSet.push(key); try{ localStorage.setItem(OK, JSON.stringify(openSet)); }catch(e){} }
+  };
+  b.addEventListener('click', () => set(b.getAttribute('aria-expanded') !== 'true', true));
+  set(openSet.includes(key), false);
+  accs.push(set);
+});
+const syncAll = () => { $('toggleAll').textContent = document.querySelector('.acc[aria-expanded=false]') ? 'Abrir todo' : 'Cerrar todo'; };
+$('toggleAll').addEventListener('click', () => { const open = $('toggleAll').textContent === 'Abrir todo'; accs.forEach(f => f(open, true)); syncAll(); });
+document.addEventListener('click', e => { if(e.target.closest('h2 .acc')) syncAll(); });
+syncAll();
+
+// Salir
+let tt;
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 6000); };
+$('exit').addEventListener('click', () => {
+  try{ window.close(); }catch(e){}
+  setTimeout(() => { if(!window.closed) toast('Tus datos ya están guardados. Para cerrar, usa el botón o gesto de Atrás o de Inicio de tu teléfono.'); }, 250);
+});
 if('serviceWorker' in navigator && /reborujo\.mx|github\.io/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
