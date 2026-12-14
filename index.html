@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#0b3d91">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Inversión">
 <title>Simulador de inversión</title>
 <meta name="claude:search" content="Simulador de inversión con interés compuesto en pesos mexicanos. Ingresas tu ingreso, gastos, capital y aportación mensual, eliges un perfil de riesgo y ves cuánto conviene invertir, cómo se reparte entre pagaré, fondos y CETES, cuánto crecería año con año, y cuánto apartar al mes para metas como un viaje, un auto o una casa, con glosario de términos como GAT, CETES, pagaré e IPAB. Diseño en tonos azules con un campo azul profundo y una gráfica de crecimiento.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +34,7 @@ p{margin:.4em 0}
 .hero>div{padding:clamp(24px,4vw,48px) max(4vw,16px)}
 .fld{background:var(--field);color:var(--fieldink)}
 .big{font-size:clamp(44px,7vw,84px);letter-spacing:-.02em;margin:10px 0 6px}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:22px}
 .kpis b{display:block;font:700 22px "Space Grotesk",sans-serif}
 .kpis span{font-size:13px}
 #chart{width:100%;height:320px;display:block}
@@ -56,17 +60,18 @@ button.plain{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);bac
 .gsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:8px 0 22px}
 .gsum b{display:block;font:700 28px "Space Grotesk",sans-serif;color:var(--acc)}
 .goal{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) minmax(0,1.3fr) 44px;gap:12px;align-items:end;padding:16px 0;border-bottom:1px solid var(--line)}
-.goal .out{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
-.goal .out .bar{grid-column:1/-1;height:14px}
+.goal{position:relative}
+.goal .out{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.goal .out .bar{height:14px;margin-top:4px}
 .goal .out b{font:700 20px "Space Grotesk",sans-serif}
 .del{width:44px;height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--soft);font-size:20px;cursor:pointer}
 .ok{color:var(--acc);font-weight:600}.bad{color:#ff6b4a;font-weight:600}
-@media(max-width:820px){.goal{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.goal .nm{grid-column:1/-1}}
+@media(max-width:820px){.goal{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.goal .nm{grid-column:1/-1;padding-right:56px}.goal .del{position:absolute;right:0;top:43px}}
 /* products */
 .prods{display:grid;gap:10px}
 .prod{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .prod h3 i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
-.prod .rate input{margin:0;max-width:110px}
+.prod .rate input{margin:6px 0 0;max-width:140px}
 .bar{height:12px;background:var(--card);border-radius:6px;overflow:hidden}
 .bar div{height:100%}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);margin:4px 6px 0 0}
@@ -449,6 +454,7 @@ function renderGl(){
 }
 $('glq').addEventListener('input', renderGl);
 renderGl();
+if('serviceWorker' in navigator && /reborujo\.mx|github\.io/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
