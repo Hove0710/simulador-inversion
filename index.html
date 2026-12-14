@@ -508,8 +508,10 @@ syncAll();
 let tt;
 const toast = msg => { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 6000); };
 $('exit').addEventListener('click', () => {
-  try{ window.close(); }catch(e){}
-  setTimeout(() => { if(!window.closed) toast('Tus datos ya están guardados. Para cerrar, usa el botón o gesto de Atrás o de Inicio de tu teléfono.'); }, 250);
+  // Android no siempre deja que una app web se cierre sola, y a veces dice que sí se cerró aunque siga abierta:
+  // por eso el aviso se muestra siempre; si la app sí se cierra, nadie lo verá.
+  toast('Tus datos ya están guardados. Para salir, usa el gesto o botón de Inicio o Atrás de tu teléfono.');
+  setTimeout(() => { try{ window.close(); }catch(e){} }, 1200);
 });
 if('serviceWorker' in navigator && /reborujo\.mx|github\.io/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
