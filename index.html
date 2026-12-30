@@ -141,6 +141,9 @@ nav.tabs svg{width:24px;height:24px}
 form.add{background:var(--card);border-radius:12px;padding:16px;display:grid;gap:12px;margin-bottom:22px}
 form.add .acts{display:flex;gap:10px;flex-wrap:wrap}
 button.pri{min-height:44px;padding:8px 18px;border:0;border-radius:8px;background:var(--acc);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}
+.mfull{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:22px;font-size:14px}
+.mfull:empty{display:none}
+.mfull p{margin:0 0 10px}
 .sum4{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:22px}
 .sum4 b{display:block;font:700 24px "Space Grotesk",sans-serif}
 .sum4>div>span{font-size:13px;color:var(--soft)}
@@ -251,6 +254,7 @@ input:disabled{opacity:.7}
         <div class="acts"><button class="pri" id="fSave" type="submit">Guardar</button><button class="plain" id="fCancel" type="button" hidden>Cancelar</button></div>
       </form>
       <div class="sum4" id="mSum"></div>
+      <div class="mfull" id="mFull"></div>
       <h3 style="margin-bottom:10px">En qué se va tu dinero</h3>
       <div class="catb" id="mCats"></div>
       <div id="mHormiga"></div>
@@ -500,7 +504,7 @@ const FREQ = {1:'Mensual', 2:'Bimestral', 3:'Trimestral', 6:'Semestral', 12:'Anu
 // ---------- datos ----------
 const KEY = 'finanzas-v1';
 const INV_DEF = {ing:0, gas:0, auto:true, capital:0, anios:10, infl:3.8, isr:0.9, perf:'mod', rates:{}, goals:[]};
-function fresh(){ return {v:1, mov:[], deudas:[], fijos:[], fondo:{actual:0, aporte:null, hist:[]}, inv:{...INV_DEF}, estr:'avalancha', extra:0, lastBackup:null}; }
+function fresh(){ return {v:1, mov:[], deudas:[], fijos:[], fondo:{actual:0, aporte:null, hist:[]}, inv:{...INV_DEF}, estr:'avalancha', extra:0, lastBackup:null, meses:{}}; }
 function load(){
   let d = null;
   try{ d = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
@@ -517,6 +521,7 @@ function load(){
   const f = fresh();
   d = {...f, ...d, inv:{...INV_DEF, ...(d.inv || {})}, fondo:{...f.fondo, ...(d.fondo || {})}};
   if(!Array.isArray(d.fondo.hist)) d.fondo.hist = [];
+  if(!d.meses || typeof d.meses !== 'object' || Array.isArray(d.meses)) d.meses = {};
   for(const k of ['mov','deudas','fijos']) if(!Array.isArray(d[k])) d[k] = [];
   if(!Array.isArray(d.inv.goals)) d.inv.goals = [];
   return d;
@@ -545,6 +550,15 @@ function totals(k){
   return r;
 }
 const hasMonth = k => D.mov.some(x => mkey(x.f) === k);
+// Un mes ya cerrado cuenta como completo si tiene ingresos y gastos, y registros en su primera y su última semana.
+// La marca que ponga la persona (D.meses) manda sobre esta regla.
+function autoFull(k){
+  const t = totals(k), days = D.mov.filter(x => mkey(x.f) === k).map(x => +x.f.slice(8, 10));
+  if(!days.length || t.i <= 0 || t.g <= 0) return false;
+  const [y, m] = k.split('-').map(Number), last = new Date(y, m, 0).getDate();
+  return Math.min(...days) <= 7 && Math.max(...days) > last - 7;
+}
+const isFull = k => k < mkey(today()) && hasMonth(k) && (D.meses[k] ?? autoFull(k));
 function compromisos(){
   const fx = D.fijos.reduce((s, f) => s + num(f.m) / (num(f.fr) || 1), 0);
   const dm = D.deudas.reduce((s, d) => s + (num(d.saldo) > 0 ? num(d.min) : 0), 0);
@@ -552,14 +566,14 @@ function compromisos(){
 }
 function baseReal(){
   const cur = mkey(today());
-  const prev = [1,2,3].map(n => addM(cur, -n)).filter(hasMonth);
-  if(prev.length){ const t = prev.map(totals); return {ing:avg(t.map(x=>x.i)), gas:avg(t.map(x=>x.g)), src: prev.length === 1 ? 'tu último mes registrado' : `el promedio de tus últimos ${prev.length} meses registrados`}; }
+  const prev = [1,2,3].map(n => addM(cur, -n)).filter(isFull);
+  if(prev.length){ const t = prev.map(totals); return {ing:avg(t.map(x=>x.i)), gas:avg(t.map(x=>x.g)), src: prev.length === 1 ? 'tu registro de ' + mname(prev[0]) : `el promedio de ${prev.length} meses completos de tu Registro`}; }
   return null;
 }
 function ingGas(){
   const c = compromisos().tot, b = baseReal();
   if(S.auto && b) return {ing:b.ing, gas:Math.max(b.gas, c), src:b.src + (c > b.gas ? '; como tus compromisos fijos son mayores, se usan esos' : ''), real:true};
-  return {ing:num(S.ing), gas:Math.max(num(S.gas), c), src: S.auto ? 'tus valores aproximados de Inversión › Tus números (al cerrar tu primer mes de Registro se usará lo real)' : 'capturado a mano en Inversión', real:false};
+  return {ing:num(S.ing), gas:Math.max(num(S.gas), c), src: S.auto ? 'tus valores aproximados de Inversión › Tus números (cuando tengas un mes completo en Registro se usará lo real)' : 'capturado a mano en Inversión', real:false};
 }
 function plan(){
   const {ing, gas} = ingGas();
@@ -628,7 +642,7 @@ function renderInicio(){
   const cara = D.deudas.filter(d => num(d.saldo) > 0 && num(d.tasa) >= 20).sort((a, b) => num(b.tasa) - num(a.tasa))[0];
   let nx;
   if(!D.mov.length) nx = ['Empieza registrando tus ingresos y gastos', 'Anota tu sueldo y lo que gastas, incluidos los gastos hormiga. Con un mes de registro, la app calcula tu meta de fondo y cuánto puedes invertir.', 'registro', 'Ir a Registro'];
-  else if(!baseReal() && !pl.gas) nx = ['Sigue registrando este mes', 'Al cerrar tu primer mes completo calculo tu meta de fondo con tus gastos reales. Si quieres verla desde hoy, escribe tu ingreso y gasto aproximados en Inversión › Tus números.', 'inversion', 'Ir a Tus números'];
+  else if(!ingGas().real && (!pl.ing || !pl.gas)) nx = ['Sigue registrando este mes', 'Al cerrar tu primer mes completo calculo tu meta de fondo con tus gastos reales. Si quieres verla desde hoy, escribe tu ingreso y gasto aproximados en Inversión › Tus números.', 'inversion', 'Ir a Tus números'];
   else if(pl.ing - pl.gas <= 0) nx = ['Tus gastos igualan o superan tus ingresos', `Revisa tus gastos hormiga y compromisos: cada peso que recortes es el primero que ahorras. Gasto base: ${fmt(pl.gas)} al mes.`, 'registro', 'Ver mis gastos'];
   else if(cara && num(D.fondo.actual) < pl.gas) nx = ['Junta un primer colchón de 1 mes de gastos', `Antes de atacar tus deudas, aparta ${fmt(pl.gas)} para imprevistos y así no vuelves a usar la tarjeta. Luego enfoca todo en ${cara.n || 'tu deuda más cara'}.`, 'fondo', 'Ir al Fondo'];
   else if(cara) nx = [`Liquida primero: ${cara.n || 'tu deuda más cara'} (${num(cara.tasa)}% anual)`, 'Ninguna inversión rinde lo que cuesta una deuda así. Todo peso extra va ahí antes de invertir.', 'deudas', 'Ver plan de deudas'];
@@ -713,11 +727,20 @@ $('mList').addEventListener('click', e => {
     $('fMov').scrollIntoView({behavior:'smooth', block:'start'}); $('fMonto').focus({preventScroll:true});
   }
 });
+$('mFull').addEventListener('click', e => {
+  if(!e.target.closest('#mMark')) return;
+  const v = !isFull(viewM); D.meses[viewM] = v; save(); renderAll(); $('mMark').focus();
+  toast(`${mname(viewM)}: marcado como ${v ? 'completo' : 'incompleto'}.`);
+});
 function renderRegistro(){
   $('mName').textContent = mname(viewM);
   const t = totals(viewM), sob = t.i - t.g;
   $('mSum').innerHTML = [[fmt(t.i), 'Ingresos'], [fmt(t.g), 'Gastos'], [`<span class="${sob >= 0 ? 'ok' : 'bad'}">${fmt(sob)}</span>`, sob >= 0 ? 'Te sobra' : 'Gastaste de más'], [fmt(t.ah), 'Apartado para ahorro']]
     .map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const cerrado = viewM < mkey(today()), full = isFull(viewM);
+  $('mFull').innerHTML = !hasMonth(viewM) ? '' : !cerrado
+    ? `${viewM === mkey(today()) ? '<b>Mes en curso.</b> ' : ''}${viewM === mkey(today()) ? 'Todavía no cuenta en tu promedio; podrá contar cuando termine.' : 'Es un mes futuro; no cuenta en tu promedio.'}`
+    : `<p><b>${full ? 'Mes completo.' : 'Mes incompleto.'}</b> ${full ? 'Se usa para calcular tu ingreso y gasto promedio (los últimos 3 meses).' : 'No se usa en tu promedio, para no bajar de más tu meta del fondo. Si ya anotaste todo, márcalo como completo.'}</p><button class="plain" id="mMark">${full ? 'Marcar como incompleto' : 'Marcar como completo'}</button>`;
   const cs = Object.entries(t.cats).sort((a, b) => b[1] - a[1]), mx = cs.length ? cs[0][1] : 1;
   $('mCats').innerHTML = cs.length ? cs.map(([c, v]) => `<span>${esc(c)}</span><div class="bar"><div style="width:${v/mx*100}%;background:${c === 'Hormiga' ? '#ff6b4a' : 'var(--acc)'}"></div></div><b>${fmt(v)}</b>`).join('') : '<span class="soft" style="grid-column:1/-1">Sin gastos este mes.</span>';
   const r10 = Math.pow(1 + (mixRate() - S.isr)/100, 1/12) - 1, n = 120;
