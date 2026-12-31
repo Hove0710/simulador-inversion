@@ -570,6 +570,7 @@ function baseReal(){
   if(prev.length){ const t = prev.map(totals); return {ing:avg(t.map(x=>x.i)), gas:avg(t.map(x=>x.g)), src: prev.length === 1 ? 'tu registro de ' + mname(prev[0]) : `el promedio de ${prev.length} meses completos de tu Registro`}; }
   return null;
 }
+const deSrc = s => s.startsWith('el ') ? 'd' + s : s.startsWith('capturado') ? 'de lo ' + s : 'de ' + s;
 function ingGas(){
   const c = compromisos().tot, b = baseReal();
   if(S.auto && b) return {ing:b.ing, gas:Math.max(b.gas, c), src:b.src + (c > b.gas ? '; como tus compromisos fijos son mayores, se usan esos' : ''), real:true};
@@ -826,7 +827,7 @@ function renderFondo(){
   $('eBig').textContent = fmt(a);
   $('eSub').textContent = pl.meta ? `de ${fmt(pl.meta)} · ${Math.round(pct)}% de tu meta (6 meses de gastos de ${fmt(pl.gas)})` : 'Registra tus gastos para calcular tu meta de 6 meses.';
   $('eBar').style.width = pct + '%';
-  $('eMeses').textContent = pl.gas ? `Hoy cubres ${(a/pl.gas).toFixed(1)} meses de gastos. Gasto mensual tomado de ${g.src}.` : '';
+  $('eMeses').textContent = pl.gas ? `Hoy cubres ${(a/pl.gas).toFixed(1)} meses de gastos. Gasto mensual tomado ${deSrc(g.src)}.` : '';
   if(document.activeElement !== $('eActual')) $('eActual').value = a || '';
   if(document.activeElement !== $('eAporte')) $('eAporte').value = D.fondo.aporte ?? '';
   $('eAporte').placeholder = 'Sugerido: ' + fmt(pl.sugFondo);
@@ -873,7 +874,7 @@ function render(){
   $('hFinal').textContent = fmt(fin.v);
   $('hReal').textContent = 'Equivale a ' + fmt(real) + ' de hoy, descontando ' + S.infl + '% de inflación anual.';
   $('kApor').textContent = fmtK(fin.a); $('kInt').textContent = fmtK(fin.v - fin.a); $('kRate').textContent = mr.toFixed(1) + '%';
-  $('autoNote').textContent = 'Ingreso y gasto tomados de ' + g.src + '.';
+  $('autoNote').textContent = 'Ingreso y gasto tomados ' + deSrc(g.src) + '.';
   $('invFondo').textContent = fmt(num(D.fondo.actual)) + (pl.meta ? ` de ${fmt(pl.meta)}` : '');
   const A = [
     {n: fmt(pl.libre), t:'Te sobra al mes', d: pl.libre>0 ? 'Ingreso menos gastos (lo registrado, o tus compromisos fijos y pagos de deudas si son mayores). Sugerimos ahorrar 80% y dejar 20% libre.' : 'Tus gastos igualan o superan tu ingreso: antes de invertir, recorta gastos o liquida deudas con interés alto.'},
